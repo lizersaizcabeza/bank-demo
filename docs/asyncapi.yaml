@@ -1,0 +1,60 @@
+asyncapi: 3.0.0
+info:
+  title: Banking Platform Events
+  version: 1.0.0
+servers:
+  kafka-local:
+    host: localhost:9092
+    protocol: kafka
+channels:
+  bankingEvents:
+    address: banking.events
+    messages:
+      CustomerCreated: { $ref: '#/components/messages/CustomerCreated' }
+      CustomerUpdated: { $ref: '#/components/messages/CustomerUpdated' }
+      AccountOpened: { $ref: '#/components/messages/AccountOpened' }
+      AccountStatusChanged: { $ref: '#/components/messages/AccountStatusChanged' }
+      PaymentAuthorized: { $ref: '#/components/messages/PaymentAuthorized' }
+      PaymentRejected: { $ref: '#/components/messages/PaymentRejected' }
+      PaymentCaptured: { $ref: '#/components/messages/PaymentCaptured' }
+      TransferRequested: { $ref: '#/components/messages/TransferRequested' }
+      TransferCompleted: { $ref: '#/components/messages/TransferCompleted' }
+      TransferRejected: { $ref: '#/components/messages/TransferRejected' }
+operations:
+  publishBankingEvent:
+    action: send
+    channel: { $ref: '#/channels/bankingEvents' }
+components:
+  schemas:
+    BankingEventEnvelope:
+      type: object
+      properties:
+        eventId: { type: string }
+        eventType: { type: string }
+        eventVersion: { type: string }
+        occurredAt: { type: string, format: date-time }
+        correlationId: { type: string }
+        producer: { type: string }
+        data: { type: object }
+      required: [eventId, eventType, eventVersion, occurredAt, producer, data]
+  messages:
+    CustomerCreated:
+      payload: { $ref: '#/components/schemas/BankingEventEnvelope' }
+    CustomerUpdated:
+      payload: { $ref: '#/components/schemas/BankingEventEnvelope' }
+    AccountOpened:
+      payload: { $ref: '#/components/schemas/BankingEventEnvelope' }
+    AccountStatusChanged:
+      payload: { $ref: '#/components/schemas/BankingEventEnvelope' }
+    PaymentAuthorized:
+      payload: { $ref: '#/components/schemas/BankingEventEnvelope' }
+    PaymentRejected:
+      payload: { $ref: '#/components/schemas/BankingEventEnvelope' }
+    PaymentCaptured:
+      payload: { $ref: '#/components/schemas/BankingEventEnvelope' }
+    TransferRequested:
+      payload: { $ref: '#/components/schemas/BankingEventEnvelope' }
+    TransferCompleted:
+      payload: { $ref: '#/components/schemas/BankingEventEnvelope' }
+    TransferRejected:
+      payload: { $ref: '#/components/schemas/BankingEventEnvelope' }
