@@ -33,6 +33,25 @@ Generates structured scenarios from natural language. Analyzes incidents.
 ## Persistence
 PostgreSQL as primary datastore (separate schemas per app, JSONB for variable event payloads). Redis in Phase 2. MongoDB eliminated.
 
+## Banking Data and REST API Decisions
+
+These are the agreed API boundaries. This branch is for pure domain entities; database mappings, repositories, and REST controllers are separate implementation steps.
+
+- Customer and account records are baseline data. Banking may query them through internal, query-only repositories; there are no customer or account REST endpoints for scenario execution.
+- Accounts cannot be closed with a non-zero balance, and a closed account cannot be reopened.
+- Payment and transfer APIs expose domain operations and queries, not generic CRUD. Recorded operations cannot be arbitrarily edited or deleted.
+- A transfer is validated and executed synchronously in a single REST request. Its business outcome is completed or rejected.
+- Persist the transfer outcome and its outbox event in the same PostgreSQL transaction. On success, also commit account balance changes and ledger entries in that transaction; a rejected transfer does not move funds. Kafka publication is asynchronous from the outbox.
+- A business rejection is a normal operation outcome, not a dead-letter event. DLQs are reserved for Kafka messages that a consumer cannot process after retries.
+- The ledger is internal and has no REST API.
+
+Implementation sequence for the Banking domain:
+1. Pure Java domain entities and their invariants.
+2. PostgreSQL persistence mappings and repositories.
+3. REST API contracts and controllers for payment and transfer operations.
+
+Domain modeling uses identity-bearing entity classes to enforce their own invariants and state transitions, and records for immutable value objects. Services will coordinate behavior across entities; factories are reserved for complex object creation.
+
 ## Technical Observability
 Prometheus, Grafana, Loki, Tempo, OpenTelemetry Collector.
 
