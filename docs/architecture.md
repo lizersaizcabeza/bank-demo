@@ -35,7 +35,7 @@ PostgreSQL as primary datastore (separate schemas per app, JSONB for variable ev
 
 ## Banking Data and REST API Decisions
 
-These are the agreed API boundaries. This branch is for pure domain entities; database mappings, repositories, and REST controllers are separate implementation steps.
+These are the agreed API boundaries. Domain classes stay independent from persistence and web frameworks; JPA mappings and REST controllers are implemented in separate layers.
 
 - Customer and account records are baseline data. Banking may query them through internal, query-only repositories; there are no customer or account REST endpoints for scenario execution.
 - Accounts cannot be closed with a non-zero balance, and a closed account cannot be reopened.
@@ -47,10 +47,18 @@ These are the agreed API boundaries. This branch is for pure domain entities; da
 
 Implementation sequence for the Banking domain:
 1. Pure Java domain entities and their invariants.
-2. PostgreSQL persistence mappings and repositories.
-3. REST API contracts and controllers for payment and transfer operations.
+2. PostgreSQL persistence mappings, migrations, and repositories.
+3. Application services and REST API contracts/controllers for payment and transfer operations.
 
 Domain modeling uses identity-bearing entity classes to enforce their own invariants and state transitions, and records for immutable value objects. Services will coordinate behavior across entities; factories are reserved for complex object creation.
+
+## Persistence Layer
+
+- The Java base package is `com.cortexbank.banking`; generated Avro classes retain the namespace specified by their shared event contracts.
+- JPA persistence entities are separate from pure domain entities. Repository adapters translate between the two, and domain repository ports expose only the operations needed by the application.
+- PostgreSQL is the runtime database. Flyway applies versioned SQL migrations in the `banking` schema; Hibernate validates mappings and does not create or alter the schema.
+- Customer records are query-only through the customer repository. Accounts support internal reads and saves for balance/state changes; transfer processing can request pessimistic locks and should acquire multiple account locks in UUID order. Payment and transfer repositories can record rejected attempts even when an account ID is unknown. The ledger repository exposes append/read operations without deletes.
+- Configure runtime connection using `BANKING_DB_URL`, `BANKING_DB_USERNAME`, and `BANKING_DB_PASSWORD`. Tests use H2 in PostgreSQL compatibility mode and run the same Flyway migration.
 
 ## Technical Observability
 Prometheus, Grafana, Loki, Tempo, OpenTelemetry Collector.
