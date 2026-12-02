@@ -14,7 +14,7 @@
 ## Customer
 | Event | When Published | Consumers | Minimum Payload (data) | Partition Key |
 |---|---|---|---|---|
-| CustomerCreated | After customer creation | Observability | customerId, documentType, documentNumber | customerId |
+| CustomerCreated | After customer creation | Observability | customerId, documentType | customerId |
 | CustomerUpdated | After customer update | Observability | customerId, changedFields | customerId |
 
 ## Account
@@ -41,6 +41,6 @@
 No own events in Phase 1. Ledger records movements within Payment/Transfer transactions. Traceability is covered by the originating operation event.
 
 ## Design Notes
-- No sensitive data in payloads (IDs and metadata only).
+- Do not include sensitive personal data (such as document numbers) in event payloads. Keep it in Banking; consumers receive only the IDs and metadata they need.
 - Partition key is always the root entity ID to guarantee order per entity.
 - All events published via Transactional Outbox.
