@@ -18,14 +18,14 @@ tags:
 paths:
   /payments:
     post:
-      operationId: authorizePayment
+      operationId: createPayment
       tags: [Payments]
-      summary: Authorize a payment
+      summary: Execute a payment
       description: |
-        Records a payment authorization attempt. A business rejection is also
+        Processes a payment in a single request. A business rejection is also
         recorded and returned as a Payment with status REJECTED, not as an HTTP
-        error. The operation outcome and its outbox event are committed
-        atomically.
+        error. A successful payment is returned with status COMPLETED. The
+        operation outcome and its outbox event are committed atomically.
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -33,7 +33,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/AuthorizePaymentRequest'
+              $ref: '#/components/schemas/CreatePaymentRequest'
             example:
               accountId: 7ed7f568-9d6d-4c12-9eef-fb47725a8901
               amount:
@@ -42,7 +42,7 @@ paths:
               merchantId: merchant-204
       responses:
         '201':
-          description: Payment authorization or recorded business rejection.
+          description: Completed payment or recorded business rejection.
           headers:
             Location:
               required: true
@@ -55,8 +55,8 @@ paths:
               schema:
                 $ref: '#/components/schemas/Payment'
               examples:
-                authorized:
-                  summary: Authorized payment
+                completed:
+                  summary: Completed payment
                   value:
                     id: d768b8b2-00b1-48f2-a4ef-61711e3fd09d
                     accountId: 7ed7f568-9d6d-4c12-9eef-fb47725a8901
@@ -64,13 +64,9 @@ paths:
                       amount: '24.99'
                       currency: USD
                     merchantId: merchant-204
-                    status: AUTHORIZED
-                    capturedAmount:
-                      amount: '0.00'
-                      currency: USD
+                    status: COMPLETED
                     rejectionReason: null
                     createdAt: '2026-12-03T06:00:00Z'
-                    capturedAt: null
                 rejected:
                   summary: Recorded business rejection
                   value:
@@ -81,12 +77,8 @@ paths:
                       currency: USD
                     merchantId: merchant-204
                     status: REJECTED
-                    capturedAmount:
-                      amount: '0.00'
-                      currency: USD
                     rejectionReason: Insufficient funds
                     createdAt: '2026-12-03T06:00:00Z'
-                    capturedAt: null
         '400':
           $ref: '#/components/responses/BadRequest'
         '409':
@@ -145,52 +137,6 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '404':
           $ref: '#/components/responses/NotFound'
-        '500':
-          $ref: '#/components/responses/InternalServerError'
-  /payments/{paymentId}/capture:
-    parameters:
-      - name: paymentId
-        in: path
-        required: true
-        description: Identifier of the payment to capture.
-        schema:
-          type: string
-          format: uuid
-    post:
-      operationId: capturePayment
-      tags: [Payments]
-      summary: Capture an authorized payment
-      description: |
-        Captures the requested amount once. Partial capture is supported, but
-        multiple captures and arbitrary payment edits are not. The capture and
-        its outbox event are committed atomically.
-      parameters:
-        - $ref: '#/components/parameters/IdempotencyKey'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/CapturePaymentRequest'
-            example:
-              amount:
-                amount: '20.00'
-                currency: USD
-      responses:
-        '200':
-          description: Payment captured.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Payment'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '409':
-          $ref: '#/components/responses/Conflict'
-        '422':
-          $ref: '#/components/responses/UnprocessableEntity'
         '500':
           $ref: '#/components/responses/InternalServerError'
   /transfers:
@@ -395,7 +341,7 @@ components:
           schema:
             $ref: '#/components/schemas/Problem'
   schemas:
-    AuthorizePaymentRequest:
+    CreatePaymentRequest:
       type: object
       additionalProperties: false
       required: [accountId, amount, merchantId]
@@ -409,13 +355,6 @@ components:
           type: string
           minLength: 1
           maxLength: 128
-    CapturePaymentRequest:
-      type: object
-      additionalProperties: false
-      required: [amount]
-      properties:
-        amount:
-          $ref: '#/components/schemas/Money'
     CreateTransferRequest:
       type: object
       additionalProperties: false
@@ -454,10 +393,8 @@ components:
         - amount
         - merchantId
         - status
-        - capturedAmount
         - rejectionReason
         - createdAt
-        - capturedAt
       properties:
         id:
           type: string
@@ -471,16 +408,11 @@ components:
           type: string
         status:
           type: string
-          enum: [AUTHORIZED, CAPTURED, REJECTED]
-        capturedAmount:
-          $ref: '#/components/schemas/Money'
+          enum: [COMPLETED, REJECTED]
         rejectionReason:
           type: [string, 'null']
         createdAt:
           type: string
-          format: date-time
-        capturedAt:
-          type: [string, 'null']
           format: date-time
     Transfer:
       type: object

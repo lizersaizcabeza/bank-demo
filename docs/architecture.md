@@ -51,7 +51,7 @@ Implementation sequence for the Banking domain:
 3. Define and review the OpenAPI contract for payment and transfer operations.
 4. Implement application services and REST controllers against the agreed contract, including idempotent command handling and the Transactional Outbox.
 
-The current contract is [openapi.yaml](openapi.yaml). It specifies operation-oriented payment authorization/capture and synchronous transfer execution; business rejections are recorded domain outcomes, not HTTP failures. Idempotency keys are required for every mutation. Authentication and authorization remain an explicit prerequisite before external exposure.
+The current contract is [openapi.yaml](openapi.yaml). It specifies single-request payment execution and synchronous transfer execution; business rejections are recorded domain outcomes, not HTTP failures. Idempotency keys are required for every mutation. Authentication and authorization remain an explicit prerequisite before external exposure.
 
 Domain modeling uses identity-bearing entity classes to enforce their own invariants and state transitions, and records for immutable value objects. Services will coordinate behavior across entities; factories are reserved for complex object creation.
 
