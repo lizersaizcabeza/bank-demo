@@ -11,7 +11,8 @@ This is a demo project for a banking platform.
 ├── docs/
 │   ├── architecture.md
 │   ├── event-catalog.md
-│   └── asyncapi.yaml
+│   ├── asyncapi.yaml
+│   └── openapi.yaml
 ├── src/
 ├── pom.xml
 └── README.md
@@ -20,13 +21,14 @@ This is a demo project for a banking platform.
 - [Architecture](docs/architecture.md)
 - [Event Catalog](docs/event-catalog.md)
 - [AsyncAPI](docs/asyncapi.yaml)
+- [Banking REST API (OpenAPI)](docs/openapi.yaml)
 
 ## Database configuration
 
 The application connects to PostgreSQL using `BANKING_DB_URL`, `BANKING_DB_USERNAME`, and `BANKING_DB_PASSWORD`. Flyway applies migrations to the `banking` schema; Hibernate validates the mappings at startup. Tests use an in-memory H2 database in PostgreSQL compatibility mode.
 
 ## Status
-Domain entities and the persistence layer are implemented. Application services, REST endpoints, and the Transactional Outbox remain future steps.
+The domain and PostgreSQL persistence layers are implemented. The payment and transfer API contract is defined in OpenAPI; application services, REST endpoints, and the Transactional Outbox remain future implementation steps. The contract requires an Idempotency-Key for mutation requests. Authentication and authorization must be defined before the API is exposed beyond a trusted environment.
 
 ## License
 Apache License 2.0. See LICENSE.
