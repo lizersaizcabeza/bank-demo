@@ -51,7 +51,7 @@ Implementation sequence for the Banking domain:
 3. Define and review the OpenAPI contract for payment and transfer operations.
 4. Implement application services and REST controllers against the agreed contract, including idempotent command handling and the Transactional Outbox.
 
-The current contract is [openapi.yaml](openapi.yaml). It specifies single-request payment execution and synchronous transfer execution; business rejections are recorded domain outcomes, not HTTP failures. Idempotency keys are required for every mutation. Authentication and authorization remain an explicit prerequisite before external exposure.
+The current contract is [openapi.yaml](openapi.yaml). Payment authorization reserves available funds without debiting the account; capture normally charges the full authorized amount, but can charge a smaller final amount once and release the unused reservation. Synchronous transfers execute in one request. Business rejections are recorded domain outcomes, not HTTP failures. Idempotency keys are required for every mutation. The authorization expiry and reservation-release policy must be decided before implementation. Authentication and authorization remain an explicit prerequisite before external exposure.
 
 Domain modeling uses identity-bearing entity classes to enforce their own invariants and state transitions, and records for immutable value objects. Services will coordinate behavior across entities; factories are reserved for complex object creation.
 
@@ -61,6 +61,7 @@ Domain modeling uses identity-bearing entity classes to enforce their own invari
 - JPA persistence entities are separate from pure domain entities. Repository adapters translate between the two, and domain repository ports expose only the operations needed by the application.
 - PostgreSQL is the runtime database. Flyway applies versioned SQL migrations in the `banking` schema; Hibernate validates mappings and does not create or alter the schema.
 - Customer records are query-only through the customer repository. Accounts support internal reads and saves for balance/state changes; transfer processing can request pessimistic locks and should acquire multiple account locks in UUID order. Payment and transfer repositories can record rejected attempts even when an account ID is unknown. The ledger repository exposes append/read operations without deletes.
+- Payment authorization/capture requires account support for reserving available funds separately from the booked balance. This is not yet implemented in the current Account domain or schema and must be designed with the application service and migration before payment endpoints are built.
 - Configure runtime connection using `BANKING_DB_URL`, `BANKING_DB_USERNAME`, and `BANKING_DB_PASSWORD`. Tests use H2 in PostgreSQL compatibility mode and run the same Flyway migration.
 
 ## Technical Observability

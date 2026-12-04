@@ -18,14 +18,15 @@ tags:
 paths:
   /payments:
     post:
-      operationId: createPayment
+      operationId: authorizePayment
       tags: [Payments]
-      summary: Execute a payment
+      summary: Authorize a payment
       description: |
-        Processes a payment in a single request. A business rejection is also
+        Reserves the requested amount against the account's available funds.
+        The account balance is not debited until capture. A business rejection is also
         recorded and returned as a Payment with status REJECTED, not as an HTTP
-        error. A successful payment is returned with status COMPLETED. The
-        operation outcome and its outbox event are committed atomically.
+        error. The authorization outcome, reservation, and outbox event are
+        committed atomically.
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -33,7 +34,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/CreatePaymentRequest'
+              $ref: '#/components/schemas/AuthorizePaymentRequest'
             example:
               accountId: 7ed7f568-9d6d-4c12-9eef-fb47725a8901
               amount:
@@ -42,7 +43,7 @@ paths:
               merchantId: merchant-204
       responses:
         '201':
-          description: Completed payment or recorded business rejection.
+          description: Authorized payment or recorded business rejection.
           headers:
             Location:
               required: true
@@ -55,8 +56,8 @@ paths:
               schema:
                 $ref: '#/components/schemas/Payment'
               examples:
-                completed:
-                  summary: Completed payment
+                authorized:
+                  summary: Authorized payment; funds are reserved, not debited
                   value:
                     id: d768b8b2-00b1-48f2-a4ef-61711e3fd09d
                     accountId: 7ed7f568-9d6d-4c12-9eef-fb47725a8901
@@ -64,9 +65,13 @@ paths:
                       amount: '24.99'
                       currency: USD
                     merchantId: merchant-204
-                    status: COMPLETED
+                    status: AUTHORIZED
+                    capturedAmount:
+                      amount: '0.00'
+                      currency: USD
                     rejectionReason: null
                     createdAt: '2026-12-03T06:00:00Z'
+                    capturedAt: null
                 rejected:
                   summary: Recorded business rejection
                   value:
@@ -77,8 +82,12 @@ paths:
                       currency: USD
                     merchantId: merchant-204
                     status: REJECTED
+                    capturedAmount:
+                      amount: '0.00'
+                      currency: USD
                     rejectionReason: Insufficient funds
                     createdAt: '2026-12-03T06:00:00Z'
+                    capturedAt: null
         '400':
           $ref: '#/components/responses/BadRequest'
         '409':
@@ -137,6 +146,55 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '404':
           $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /payments/{paymentId}/capture:
+    parameters:
+      - name: paymentId
+        in: path
+        required: true
+        description: Identifier of the payment to capture.
+        schema:
+          type: string
+          format: uuid
+    post:
+      operationId: capturePayment
+      tags: [Payments]
+      summary: Capture an authorized payment
+      description: |
+        Captures an authorized payment once. Normally the captured amount equals
+        the authorized amount. A smaller amount is supported when the final
+        charge is lower than the initial estimate; it must be positive and may
+        not exceed the authorized amount. The unused reservation is released
+        when the capture commits. The capture, account debit, ledger entry, and
+        outbox event are committed atomically.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CapturePaymentRequest'
+            example:
+              amount:
+                amount: '100.00'
+                currency: EUR
+      responses:
+        '200':
+          description: Payment captured.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Payment'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         '500':
           $ref: '#/components/responses/InternalServerError'
   /transfers:
@@ -341,7 +399,7 @@ components:
           schema:
             $ref: '#/components/schemas/Problem'
   schemas:
-    CreatePaymentRequest:
+    AuthorizePaymentRequest:
       type: object
       additionalProperties: false
       required: [accountId, amount, merchantId]
@@ -355,6 +413,13 @@ components:
           type: string
           minLength: 1
           maxLength: 128
+    CapturePaymentRequest:
+      type: object
+      additionalProperties: false
+      required: [amount]
+      properties:
+        amount:
+          $ref: '#/components/schemas/Money'
     CreateTransferRequest:
       type: object
       additionalProperties: false
@@ -393,8 +458,10 @@ components:
         - amount
         - merchantId
         - status
+        - capturedAmount
         - rejectionReason
         - createdAt
+        - capturedAt
       properties:
         id:
           type: string
@@ -408,11 +475,16 @@ components:
           type: string
         status:
           type: string
-          enum: [COMPLETED, REJECTED]
+          enum: [AUTHORIZED, CAPTURED, REJECTED]
+        capturedAmount:
+          $ref: '#/components/schemas/Money'
         rejectionReason:
           type: [string, 'null']
         createdAt:
           type: string
+          format: date-time
+        capturedAt:
+          type: [string, 'null']
           format: date-time
     Transfer:
       type: object

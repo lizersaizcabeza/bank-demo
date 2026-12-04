@@ -28,7 +28,7 @@
 |---|---|---|---|---|
 | PaymentAuthorized | After card authorization | Observability | paymentId, accountId, amount, currency, merchantId | paymentId |
 | PaymentRejected | After payment rejection | Observability, AI Engine | paymentId, accountId, amount, rejectionReason | paymentId |
-| PaymentCaptured | After a successful payment execution | Observability | paymentId, capturedAmount | paymentId |
+| PaymentCaptured | After payment capture | Observability | paymentId, capturedAmount | paymentId |
 
 ## Transfer
 | Event | When Published | Consumers | Minimum Payload (data) | Partition Key |
