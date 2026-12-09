@@ -27,14 +27,14 @@
 | Event | When Published | Consumers | Minimum Payload (data) | Partition Key |
 |---|---|---|---|---|
 | PaymentAuthorized | After card authorization | Observability | paymentId, accountId, amount, currency, merchantId | paymentId |
-| PaymentRejected | After payment rejection | Observability, AI Engine | paymentId, accountId, amount, rejectionReason | paymentId |
-| PaymentCaptured | After payment capture | Observability | paymentId, capturedAmount | paymentId |
+| PaymentRejected | After payment rejection | Observability, AI Engine | paymentId, accountId, amount, currency, rejectionReason | paymentId |
+| PaymentCaptured | After payment capture | Observability | paymentId, capturedAmount, currency | paymentId |
 
 ## Transfer
 | Event | When Published | Consumers | Minimum Payload (data) | Partition Key |
 |---|---|---|---|---|
-| TransferRequested | After transfer request | Observability | transferId, sourceAccountId, targetAccountId, amount | transferId |
-| TransferCompleted | After successful transfer | Observability, AI Engine | transferId, sourceAccountId, targetAccountId, amount | transferId |
+| TransferRequested | After transfer request | Observability | transferId, sourceAccountId, targetAccountId, amount, currency | transferId |
+| TransferCompleted | After successful transfer | Observability, AI Engine | transferId, sourceAccountId, targetAccountId, amount, currency | transferId |
 | TransferRejected | After transfer rejection | Observability, AI Engine | transferId, rejectionReason | transferId |
 
 ## Ledger
@@ -43,4 +43,5 @@ No own events in Phase 1. Ledger records movements within Payment/Transfer trans
 ## Design Notes
 - Do not include sensitive personal data (such as document numbers) in event payloads. Keep it in Banking; consumers receive only the IDs and metadata they need.
 - Partition key is always the root entity ID to guarantee order per entity.
+- Monetary values in Avro events are decimal strings paired with an ISO 4217 currency code; do not encode financial amounts as binary floating-point numbers.
 - All events published via Transactional Outbox.
