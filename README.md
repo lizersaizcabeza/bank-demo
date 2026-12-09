@@ -10,9 +10,7 @@ This is a demo project for a banking platform.
 .
 ├── docs/
 │   ├── architecture.md
-│   ├── event-catalog.md
-│   ├── asyncapi.yaml
-│   └── openapi.yaml
+│   └── event-catalog.md
 ├── src/
 ├── pom.xml
 └── README.md
@@ -20,8 +18,12 @@ This is a demo project for a banking platform.
 ## Documentation
 - [Architecture](docs/architecture.md)
 - [Event Catalog](docs/event-catalog.md)
-- [AsyncAPI](docs/asyncapi.yaml)
-- [Banking REST API (OpenAPI)](docs/openapi.yaml)
+- [AsyncAPI event channels](https://github.com/lizersaizcabeza/cortex-bank-context/blob/main/contracts/events/asyncapi.yaml)
+- [Banking REST API (OpenAPI)](https://github.com/lizersaizcabeza/cortex-bank-context/blob/main/contracts/rest/openapi.yaml)
+
+## Shared contracts
+
+The canonical OpenAPI, AsyncAPI, and Avro contracts are maintained in `cortex-bank-context` and published to Maven Central as `io.github.lizersaizcabeza:cortex-bank-contracts`. This project pins the released artifact version in `pom.xml`; Maven extracts its Avro schemas under `target/generated-contracts` during `initialize` before the Avro plugin generates Java sources. No local schema copies are maintained. The Maven `groupId` identifies the publishing namespace only; generated Avro classes keep the schemas' `com.cortexbank.contracts.events` namespace.
 
 ## Database configuration
 
