@@ -1,36 +1,26 @@
-# Banking Platform
+# Banking Platform (`bank-demo`)
 
-API-First distributed banking platform built with Spring Boot, PostgreSQL, and Kafka. It contains pure banking domain models, PostgreSQL persistence, Avro event schemas, and architecture contracts for the Cortex Bank applications.
+`bank-demo` is the Banking Platform in Cortex Bank. It owns customer, account, payment, transfer, and ledger data and is built with Spring Boot, PostgreSQL, and Kafka.
 
-## Original Description
-# Bank Demo
-This is a demo project for a banking platform.
+## Current status
 
-## Structure
-.
-├── docs/
-│   ├── architecture.md
-│   └── event-catalog.md
-├── src/
-├── pom.xml
-└── README.md
+The pure Java domain and PostgreSQL persistence layers are implemented. Payment and transfer API contracts are defined, but the application services, REST endpoints, Kafka integration, and Transactional Outbox are not yet implemented. The API contract requires an `Idempotency-Key` for mutations; authentication and authorization must be defined before exposing APIs beyond a trusted environment.
 
-## Documentation
-- [Architecture](docs/architecture.md)
-- [Event Catalog](docs/event-catalog.md)
-- [AsyncAPI event channels](https://github.com/lizersaizcabeza/cortex-bank-context/blob/main/contracts/events/asyncapi.yaml)
-- [Banking REST API (OpenAPI)](https://github.com/lizersaizcabeza/cortex-bank-context/blob/main/contracts/rest/openapi.yaml)
+## Build and configuration
+
+Run the Maven test suite from the repository root with `mvn clean test`. The application uses `BANKING_DB_URL`, `BANKING_DB_USERNAME`, and `BANKING_DB_PASSWORD` for PostgreSQL configuration. Flyway manages the `banking` schema and Hibernate validates mappings. Tests use H2 in PostgreSQL compatibility mode.
 
 ## Shared contracts
 
-The canonical OpenAPI, AsyncAPI, and Avro contracts are maintained in `cortex-bank-context` and published to Maven Central as `io.github.lizersaizcabeza:cortex-bank-contracts`. This project pins the released artifact version in `pom.xml`; Maven extracts its Avro schemas under `target/generated-contracts` during `initialize` before the Avro plugin generates Java sources. No local schema copies are maintained. The Maven `groupId` identifies the publishing namespace only; generated Avro classes keep the schemas' `com.cortexbank.contracts.events` namespace.
+The canonical OpenAPI, AsyncAPI, and Avro files live in [`cortex-bank-context/contracts`](https://github.com/lizersaizcabeza/cortex-bank-context/tree/main/contracts) and are released to Maven Central as `io.github.lizersaizcabeza:cortex-bank-contracts`. This repository pins a release in `pom.xml`; Maven resolves it from Maven Central (or the local Maven cache) and extracts Avro schemas to `target/generated-contracts` during `initialize`, before Avro source generation. Do not copy schemas into this repository or fetch them from a mutable branch. The Maven `groupId` is the artifact publishing coordinate; generated Avro classes retain the schema namespace `com.cortexbank.contracts.events`.
 
-## Database configuration
+## Documentation
 
-The application connects to PostgreSQL using `BANKING_DB_URL`, `BANKING_DB_USERNAME`, and `BANKING_DB_PASSWORD`. Flyway applies migrations to the `banking` schema; Hibernate validates the mappings at startup. Tests use an in-memory H2 database in PostgreSQL compatibility mode.
-
-## Status
-The domain and PostgreSQL persistence layers are implemented. The payment and transfer API contract is defined in OpenAPI; application services, REST endpoints, and the Transactional Outbox remain future implementation steps. The contract requires an Idempotency-Key for mutation requests. Authentication and authorization must be defined before the API is exposed beyond a trusted environment.
+- [Event catalog](docs/event-catalog.md) — human-readable event purpose and routing overview; the shared schemas and AsyncAPI are canonical.
+- [System architecture and global rules](https://github.com/lizersaizcabeza/cortex-bank-context#cortex-bank) — maintained in the central context repository.
+- [Banking REST API (OpenAPI)](https://github.com/lizersaizcabeza/cortex-bank-context/blob/main/contracts/rest/openapi.yaml)
+- [Banking events (AsyncAPI)](https://github.com/lizersaizcabeza/cortex-bank-context/blob/main/contracts/events/asyncapi.yaml)
 
 ## License
-Apache License 2.0. See LICENSE.
+
+Apache License 2.0. See [LICENSE](LICENSE).

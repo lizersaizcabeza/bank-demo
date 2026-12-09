@@ -1,47 +1,12 @@
-# Event Catalog — Banking Platform
+# Banking Event Catalog
 
-## Common Envelope
-{
-  "eventId": "uuid",
-  "eventType": "TransferCompleted",
-  "eventVersion": "1.0",
-  "occurredAt": "2026-11-28T10:15:30Z",
-  "correlationId": "uuid",
-  "producer": "banking-platform",
-  "data": {}
-}
+This page is a human-readable index of the Banking event families and their purpose. It is not a schema or a second event contract: the canonical envelope, payload fields, Kafka channels, and schema types are defined in the shared [AsyncAPI document](https://github.com/lizersaizcabeza/cortex-bank-context/blob/main/contracts/events/asyncapi.yaml) and referenced [Avro schemas](https://github.com/lizersaizcabeza/cortex-bank-context/tree/main/contracts/events).
 
-## Customer
-| Event | When Published | Consumers | Minimum Payload (data) | Partition Key |
-|---|---|---|---|---|
-| CustomerCreated | After customer creation | Observability | customerId, documentType | customerId |
-| CustomerUpdated | After customer update | Observability | customerId, changedFields | customerId |
+| Domain | Event family | Purpose | Partition key |
+|---|---|---|---|
+| Customer | `CustomerCreated`, `CustomerUpdated` | Report changes to customer records without exposing sensitive personal data. | `customerId` |
+| Account | `AccountOpened`, `AccountStatusChanged` | Report account creation and lifecycle changes. | `accountId` |
+| Payment | `PaymentAuthorized`, `PaymentRejected`, `PaymentCaptured` | Report authorization, rejection, and capture outcomes. | `paymentId` |
+| Transfer | `TransferRequested`, `TransferCompleted`, `TransferRejected` | Report transfer request and terminal outcome. | `transferId` |
 
-## Account
-| Event | When Published | Consumers | Minimum Payload (data) | Partition Key |
-|---|---|---|---|---|
-| AccountOpened | After account creation | Observability | accountId, customerId, accountType, currency | accountId |
-| AccountStatusChanged | After status change | Observability | accountId, previousStatus, newStatus | accountId |
-
-## Payment
-| Event | When Published | Consumers | Minimum Payload (data) | Partition Key |
-|---|---|---|---|---|
-| PaymentAuthorized | After card authorization | Observability | paymentId, accountId, amount, currency, merchantId | paymentId |
-| PaymentRejected | After payment rejection | Observability, AI Engine | paymentId, accountId, amount, currency, rejectionReason | paymentId |
-| PaymentCaptured | After payment capture | Observability | paymentId, capturedAmount, currency | paymentId |
-
-## Transfer
-| Event | When Published | Consumers | Minimum Payload (data) | Partition Key |
-|---|---|---|---|---|
-| TransferRequested | After transfer request | Observability | transferId, sourceAccountId, targetAccountId, amount, currency | transferId |
-| TransferCompleted | After successful transfer | Observability, AI Engine | transferId, sourceAccountId, targetAccountId, amount, currency | transferId |
-| TransferRejected | After transfer rejection | Observability, AI Engine | transferId, rejectionReason | transferId |
-
-## Ledger
-No own events in Phase 1. Ledger records movements within Payment/Transfer transactions. Traceability is covered by the originating operation event.
-
-## Design Notes
-- Do not include sensitive personal data (such as document numbers) in event payloads. Keep it in Banking; consumers receive only the IDs and metadata they need.
-- Partition key is always the root entity ID to guarantee order per entity.
-- Monetary values in Avro events are decimal strings paired with an ISO 4217 currency code; do not encode financial amounts as binary floating-point numbers.
-- All events published via Transactional Outbox.
+The ledger has no standalone events in Phase 1; its entries are recorded as part of payment and transfer transactions. Banking publishes domain events through the Transactional Outbox. Partition by the event's aggregate identifier to preserve per-aggregate ordering.
